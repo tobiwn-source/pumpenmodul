@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16302b">
+<title>Pumpenmodul</title>
+<style>
+:root{
+  --bg:#f3f1ec; --card:#fffdf8; --ink:#1c2422; --dim:#5d6a66; --line:#d9d4c8;
+  --acc:#16302b; --acc2:#c8641e; --ok:#2f7d4f; --bad:#b3261e; --warn:#a36a00;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4}
+header{background:var(--acc);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px;flex:1}
+#pill{font-size:13px;padding:4px 10px;border-radius:999px;background:#ffffff22;white-space:nowrap}
+#pill.on{background:#2f7d4f}
+nav{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:46px;z-index:4;overflow-x:auto}
+nav button{flex:1;min-width:86px;border:0;background:none;padding:12px 6px;font-size:14px;color:var(--dim);border-bottom:3px solid transparent}
+nav button.act{color:var(--acc);border-bottom-color:var(--acc2);font-weight:650}
+main{max-width:760px;margin:0 auto;padding:12px}
+section{display:none}
+section.act{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 8px}
+.card p{margin:6px 0;color:var(--dim);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--dim)}
+button.b{font-size:15px;padding:11px 14px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:#fff;min-height:44px}
+button.b.sec{background:#fff;color:var(--acc)}
+button.b.warn{background:var(--acc2);border-color:var(--acc2)}
+button.b:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--dim);gap:3px;flex:1;min-width:130px}
+input[type=number],input[type=text],select{font-size:16px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%}
+.sl{margin:10px 0}
+.sl .top{display:flex;justify-content:space-between;font-size:14px}
+.sl .top b{font-variant-numeric:tabular-nums}
+.sl input{width:100%}
+.sl small{color:var(--dim)}
+.msg{padding:9px 11px;border-radius:9px;font-size:14px;margin:8px 0}
+.msg.bad{background:#fbe9e7;color:var(--bad)}
+.msg.warn{background:#fff4d6;color:#6b4700}
+.msg.ok{background:#e4f3ea;color:#1f5a38}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+th{color:var(--dim);font-weight:600}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps>li{counter-increment:s;border-left:3px solid var(--line);padding:4px 0 14px 14px;margin-left:12px;position:relative}
+.steps>li::before{content:counter(s);position:absolute;left:-14px;top:0;width:24px;height:24px;border-radius:50%;background:var(--line);color:var(--ink);font-size:13px;display:flex;align-items:center;justify-content:center;font-weight:650}
+.steps>li.cur{border-left-color:var(--acc2)}
+.steps>li.cur::before{background:var(--acc2);color:#fff}
+.steps>li.done::before{background:var(--ok);color:#fff;content:"✓"}
+.steps h3{font-size:15px;margin:2px 0 4px}
+.big{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+canvas{width:100%;height:220px;background:#fff;border:1px solid var(--line);border-radius:10px}
+#log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#10201c;color:#cfe6dc;border-radius:10px;padding:8px;height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.hint{font-size:13px;color:var(--dim)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#e9e5da;margin:2px 4px 2px 0}
+details summary{cursor:pointer;color:var(--acc);font-size:14px;margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pumpenmodul</h1>
+  <span id="pill">nicht verbunden</span>
+</header>
+<nav id="nav">
+  <button data-t="over" class="act">Übersicht</button>
+  <button data-t="pump">Pumpe</button>
+  <button data-t="cal">Kalibrieren</button>
+  <button data-t="sound">Geräusch</button>
+  <button data-t="diag">Diagnose</button>
+</nav>
+<main>
+
+<!-- ================================================================= Übersicht -->
+<section id="over" class="act">
+  <div class="card" id="connCard">
+    <h2>Verbindung</h2>
+    <p>Bluetooth: Am Modul die Taste 3 s halten, bis die grüne LED doppelt blitzt, dann verbinden. Der Funk bleibt 10 Minuten nach der letzten Eingabe an. USB: Kabel in die USB-C-Buchse des Moduls, das Modul muss dabei an 9–32 V hängen.</p>
+    <div class="row">
+      <button class="b" id="btnBle">Bluetooth verbinden</button>
+      <button class="b sec" id="btnSer">USB-Kabel</button>
+      <button class="b sec" id="btnSim">Ausprobieren ohne Modul</button>
+      <button class="b sec" id="btnOff" style="display:none">Trennen</button>
+    </div>
+    <div id="connMsg"></div>
+  </div>
+
+  <div id="faultBox"></div>
+
+  <div class="card">
+    <h2>Betrieb</h2>
+    <div class="grid">
+      <div class="kpi"><b id="kMode">–</b><span>Betriebsart</span></div>
+      <div class="kpi"><b id="kHeat">–</b><span>Takt der Heizung</span></div>
+      <div class="kpi"><b id="kK">–</b><span>Faktor k (Hübe je Takt)</span></div>
+      <div class="kpi"><b id="kIn">–</b><span>Takte Heizung</span></div>
+      <div class="kpi"><b id="kOut">–</b><span>Hübe Pumpe</span></div>
+      <div class="kpi"><b id="kI">–</b><span>Strom im Hub</span></div>
+      <div class="kpi"><b id="kU">–</b><span>Pumpenspannung</span></div>
+      <div class="kpi"><b id="kT">–</b><span>Spule gegenüber Einlernen</span></div>
+    </div>
+    <div class="row">
+      <button class="b" id="btnSave" disabled>Im Modul speichern</button>
+      <button class="b sec" id="btnClear" disabled>Fehler quittieren</button>
+    </div>
+    <p class="hint" id="dirtyHint"></p>
+  </div>
+
+  <div class="card">
+    <h2>Betriebsart und Heizung</h2>
+    <div class="row">
+      <label class="f">Betriebsart
+        <select id="selMode" disabled>
+          <option value="1">Durchleitung 1:1 (jeder Takt ein Hub)</option>
+          <option value="0">Umrechnung mit Faktor k</option>
+        </select>
+      </label>
+      <label class="f">Lastnachbildung für die Heizung
+        <select id="selLoad" disabled>
+          <option value="0">Stufe 2: rund 100 Ω während des Takts</option>
+          <option value="1">Stufe 1: nur 1,5 kΩ (oder Widerstand an „LAST EXT“)</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label class="f">Taktabstand kleinste Stufe (ms)<input type="number" id="inPlo" min="300" max="5000" disabled></label>
+      <label class="f">Taktabstand größte Stufe (ms)<input type="number" id="inPhi" min="200" max="5000" disabled></label>
+    </div>
+    <p class="hint">Den Taktabstand zeigt die Kachel „Takt der Heizung“, während die Heizung auf der jeweiligen Stufe läuft. Zuletzt gemessen: <b id="lastPer">–</b></p>
+    <div id="rateWarn"></div>
+  </div>
+</section>
+
+<!-- ================================================================= Pumpe -->
+<section id="pump">
+  <div class="card">
+    <h2>1 · Pumpe ausmessen</h2>
+    <p>Misst Spulenwiderstand und Stromanstieg mit einem schwachen Prüfimpuls (die Pumpe fördert dabei nicht) und stellt die Spannungsklasse ein. Die Heizung muss aus sein.</p>
+    <div class="row"><button class="b" id="btnMess" disabled>Pumpe ausmessen</button></div>
+    <div id="messOut"></div>
+  </div>
+  <div class="card">
+    <h2>2 · Pumpentyp wählen</h2>
+    <p>Die Messung kann den Hersteller nicht erkennen. Die Liste zeigt, was zu den Messwerten passt; der Eintrag liefert Startwerte für Impulsdauer und Hubvolumen.</p>
+    <div id="pumpList"></div>
+  </div>
+  <div class="card">
+    <h2>3 · Anzugsstrom suchen (optional)</h2>
+    <p>Gibt einzelne Impulse mit steigender Spannung und sucht im Stromverlauf den Knick, den der anlaufende Anker erzeugt. <b>Die Pumpe fördert dabei einige Hübe</b> – Leitung am Heizgerät abziehen oder Auffangglas.</p>
+    <div class="row"><button class="b warn" id="btnLern" disabled>Anzugsstrom suchen</button></div>
+    <div id="lernOut"></div>
+  </div>
+</section>
+
+<!-- ================================================================= Kalibrieren -->
+<section id="cal">
+  <div class="card">
+    <h2>Fördermenge messen: „Strich zu Strich“</h2>
+    <p>20-ml-Spritze (zweiteilig, ohne Gummikolben) an die Leitung, von der 2-ml- bis zur 18-ml-Marke pumpen, Hübe zählt das Modul. Erst die alte Pumpe messen, dann die neue – mit derselben Spritze.</p>
+    <div class="row">
+      <label class="f">Welche Pumpe ist angeschlossen?
+        <select id="calRole">
+          <option value="ref">alte Pumpe (Original der Heizung)</option>
+          <option value="pump">neue Pumpe</option>
+        </select>
+      </label>
+      <label class="f">Messen bei
+        <select id="calPoint">
+          <option value="hi">großer Heizstufe</option>
+          <option value="lo">kleiner Heizstufe (dauert länger)</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label class="f">Start-Marke (ml)<input type="number" id="calV0" value="2" step="0.1"></label>
+      <label class="f">Ziel-Marke (ml)<input type="number" id="calV1" value="18" step="0.1"></label>
+      <label class="f">Pumpentakt im Messlauf (Hz)<input type="number" id="calHz" step="0.1" min="0.2" max="8"></label>
+    </div>
+    <div id="simSyringe"></div>
+  </div>
+
+  <div class="card">
+    <ol class="steps" id="calSteps">
+      <li data-s="0">
+        <h3>Entlüften</h3>
+        <p class="hint">Leitung am Heizgerät abziehen und in ein Glas halten. Laufen lassen, bis blasenfreier Diesel kommt.</p>
+        <div class="row"><button class="b" data-a="bleed">Entlüften starten</button><button class="b sec" data-a="stop">Stopp</button><button class="b sec" data-a="next">Weiter</button></div>
+      </li>
+      <li data-s="1">
+        <h3>Vorlauf bis zur Start-Marke</h3>
+        <p class="hint">Spritze mit ganz eingeschobenem Kolben anstecken. Pumpen, bis der Kolben kurz vor der Start-Marke steht, dann mit Einzelhüben genau auf den Strich.</p>
+        <div class="row"><button class="b" data-a="pre">Pumpen</button><button class="b sec" data-a="stop">Stopp</button><button class="b sec" data-a="s1">1 Hub</button><button class="b sec" data-a="s5">5 Hübe</button></div>
+        <div class="row"><button class="b warn" data-a="zero">Kolben steht auf der Start-Marke</button></div>
+      </li>
+      <li data-s="2">
+        <h3>Messlauf</h3>
+        <p class="hint">Der Messlauf hält kurz vor der Ziel-Marke an. Danach mit Einzelhüben genau auf den Strich.</p>
+        <div class="big" id="calCnt">0</div><span class="hint">Hübe seit der Start-Marke</span>
+        <div class="row"><button class="b" data-a="run">Messlauf starten</button><button class="b sec" data-a="stop">Stopp</button><button class="b sec" data-a="s1">1 Hub</button><button class="b sec" data-a="s5">5 Hübe</button></div>
+        <div class="row"><button class="b warn" data-a="done">Kolben steht auf der Ziel-Marke</button></div>
+        <details><summary>Übers Ziel hinausgepumpt?</summary>
+          <p class="hint">Dann die tatsächlich erreichte Marke oben bei „Ziel-Marke“ eintragen und „Kolben steht auf der Ziel-Marke“ drücken.</p>
+        </details>
+      </li>
+      <li data-s="3">
+        <h3>Ergebnis</h3>
+        <div id="calRes" class="hint">Noch kein Messlauf.</div>
+        <div class="row"><button class="b sec" data-a="again">Noch ein Lauf</button><button class="b" data-a="take">Mittelwert übernehmen</button></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Hubvolumen und Faktor</h2>
+    <table>
+      <tr><th></th><th>kleine Stufe</th><th>große Stufe</th></tr>
+      <tr><td>alte Pumpe (µl je Hub)</td><td id="vRefLo">–</td><td id="vRefHi">–</td></tr>
+      <tr><td>neue Pumpe (µl je Hub)</td><td id="vPumpLo">–</td><td id="vPumpHi">–</td></tr>
+      <tr><td><b>Faktor k</b></td><td id="kLo">–</td><td id="kHi">–</td></tr>
+    </table>
+    <div class="row">
+      <label class="f">Alte Pumpe nicht mehr da? Typenschildwert (µl je Hub)<input type="number" id="vRefMan" step="0.1" placeholder="TH-11: 44"></label>
+      <button class="b sec" id="btnRefMan">Eintragen</button>
+    </div>
+    <div class="row">
+      <button class="b" id="btnApplyK" disabled>Faktor ins Modul schreiben und Umrechnung einschalten</button>
+      <button class="b sec" id="btnCalReset">Messwerte löschen</button>
+    </div>
+    <div id="calMsg"></div>
+  </div>
+</section>
+
+<!-- ================================================================= Geräusch -->
+<section id="sound">
+  <div class="card">
+    <h2>Hubprofil</h2>
+    <p>Änderungen wirken sofort auf den nächsten Hub. Am besten bei laufender Heizung einstellen und draußen neben der Pumpe zuhören. <b>Nach einer Änderung die Fördermenge neu messen</b> – ein weicherer Hub kann etwas weniger fördern.</p>
+    <div id="sliders"></div>
+    <div id="profMsg"></div>
+  </div>
+  <div class="card">
+    <h2>Probelauf ohne Heizung</h2>
+    <p><b>Fördert Diesel.</b> Nur mit abgezogener Leitung oder ganz kurz, sonst läuft die Brennkammer voll.</p>
+    <div class="row">
+      <label class="f">Takt (Hz)<input type="number" id="testHz" value="2.5" step="0.1" min="0.2" max="8"></label>
+      <button class="b warn" id="btnTest" disabled>Probelauf starten</button>
+      <button class="b sec" id="btnTestStop" disabled>Stopp</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= Diagnose -->
+<section id="diag">
+  <div class="card">
+    <h2>Stromverlauf des letzten Hubs</h2>
+    <canvas id="cv" width="720" height="220"></canvas>
+    <div class="row"><button class="b sec" id="btnCurve" disabled>Kurve holen</button>
+      <label><input type="checkbox" id="chkLog"> Takte und Hübe mitschreiben</label></div>
+  </div>
+  <div class="card">
+    <h2>Meldungen</h2>
+    <div id="log"></div>
+    <div class="row">
+      <input type="text" id="term" placeholder="Kommando, z. B. ? oder help">
+      <button class="b sec" id="btnTerm" disabled>Senden</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Einstellungen sichern und auf ein Ersatzmodul übertragen</h2>
+    <p>Für den Notfall: Eingelernte Pumpe, Kalibrierung und Hubprofil als Datei aufheben. Ein Ersatzmodul bekommt sie in einer Minute und läuft danach ohne neues Kalibrieren – solange dieselbe Pumpe angeschlossen ist.</p>
+    <table>
+      <tr><td>Sicherung in diesem Browser</td><td id="bakInfo">–</td></tr>
+    </table>
+    <div class="row">
+      <button class="b sec" id="btnCfgSave" disabled>Als Datei speichern</button>
+      <button class="b sec" id="btnCfgRestore" disabled>Browser-Sicherung aufspielen</button>
+      <label class="f">Datei aufspielen (.json)<input type="file" id="cfgFile" accept=".json,application/json"></label>
+    </div>
+    <div id="cfgMsg"></div>
+    <p class="hint">Das Modul hält seine Einstellungen selbst doppelt (Hauptspeicher und Sicherungskopie). Ist eine Kopie beschädigt, läuft es mit der anderen weiter und meldet „8“. Die Datei braucht es erst, wenn das ganze Modul getauscht wird.</p>
+  </div>
+  <div class="card">
+    <h2>Firmware</h2>
+    <table>
+      <tr><td>Im Modul</td><td id="fwHave">–</td></tr>
+      <tr><td>Verfügbar</td><td id="fwAvail">–</td></tr>
+    </table>
+    <div class="row">
+      <button class="b" id="btnFw" disabled>Firmware aktualisieren</button>
+      <label class="f">oder Datei wählen (firmware.bin)<input type="file" id="fwFile" accept=".bin"></label>
+    </div>
+    <progress id="fwBar" max="1" value="0" style="width:100%;display:none"></progress>
+    <div id="fwMsg"></div>
+    <p class="hint">Geht über Bluetooth und über USB. Bricht die Übertragung ab, bleibt das Modul im Bootloader (LEDs blinken abwechselnd) und das Update lässt sich wiederholen. Bootloader von Hand: Taste beim Einschalten 2 s halten.</p>
+  </div>
+  <div class="card">
+    <h2>Werkseinstellung</h2>
+    <p>Setzt alle Einstellungen zurück; die Pumpe muss danach neu eingelernt werden. Am Modul geht dasselbe mit 10 s Tastendruck.</p>
+    <button class="b sec" id="btnDefault" disabled>Zurücksetzen</button>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ====================================================================== Pumpenliste
+   Neue Pumpe = neue Zeile. r: Fenster des Spulenwiderstands in Ohm (über den Temperaturbereich),
+   u: Nennspannung, pull: Impulsdauer in ms, vol: Richtwert Hubvolumen in µl (wird durch die Messung ersetzt). */
+const PUMPS = [
+  {id:"ebsp12n", name:"Eberspächer, aktuelle Dosierpumpe, 12 V", u:12, r:null,      pull:40, vol:21, note:"Widerstand und Hubvolumen nicht dokumentiert, misst das Modul; 21 µl ist nur ein Startwert"},
+  {id:"ebsp12", name:"Eberspächer Airtronic / Hydronic (ältere Pumpe), 12 V", u:12, r:[8.0,11.5],  pull:40, vol:21, note:"9,5 Ω bei 20 °C laut Werkstatthandbuch"},
+  {id:"ebsp24", name:"Eberspächer Airtronic / Hydronic, 24 V", u:24, r:[30,43],     pull:40, vol:21, note:"36 Ω bei 20 °C laut Werkstatthandbuch"},
+  {id:"th11_12", name:"Autoterm / Thomas Magnete TH-11, 12 V", u:12, r:null,        pull:40, vol:44, note:"4,4 ml je 100 Hübe; Widerstand nicht dokumentiert"},
+  {id:"th11_24", name:"Autoterm / Thomas Magnete TH-11, 24 V", u:24, r:null,        pull:40, vol:44, note:"4,4 ml je 100 Hübe; Widerstand nicht dokumentiert"},
+  {id:"cn12",   name:"China-Dosierpumpe, 12 V",               u:12, r:null,        pull:40, vol:22, note:"je nach Typ 16, 22 oder 28 µl"},
+  {id:"cn24",   name:"China-Dosierpumpe, 24 V",               u:24, r:null,        pull:40, vol:22, note:"je nach Typ 16, 22 oder 28 µl"},
+  {id:"unk",    name:"Unbekannte Pumpe (nur Messwerte verwenden)", u:0, r:null,    pull:40, vol:0,  note:""},
+];
+const FAULTS = [
+  [1,  "1 · Kein Pumpenstrom im Hub", "Pumpe abgezogen oder Kabelbruch."],
+  [2,  "2 · Strom ohne Hub – Ausgang gesperrt", "Endstufe defekt oder Kurzschluss. Modul stromlos machen und prüfen."],
+  [4,  "3 · Pumpenspannung wird nicht erreicht", "Bordspannung zu niedrig für diese Pumpe (24-V-Pumpe an 12 V geht nicht)."],
+  [8,  "4 · Eingang dauernd aktiv", "Das Signal der Heizung liegt länger als 1 s an."],
+  [16, "5 · Einstellungen waren ungültig", "Standardwerte geladen. Pumpe neu einlernen und speichern."],
+  [32, "6 · Pumpe nicht eingelernt", "Unter „Pumpe“ ausmessen – bis dahin gibt das Modul nichts aus."],
+  [64, "7 · Pumpe kommt nicht nach", "Der nötige Pumpentakt liegt über dem zulässigen. Pumpe zu klein oder Mindestabstand zu groß."],
+  [128, "8 · Einstellungen aus der Sicherungskopie geholt", "Die Hauptkopie im Modul war beschädigt. Das Modul läuft mit der zuletzt gespeicherten Kopie weiter. Kurz die Taste drücken, dann ist die Meldung weg."],
+];
+/* Einstellungen, die eine Sicherung enthält (Namen wie im Text-Protokoll, Werte wie bei "?") */
+const CFG_KEYS = ["k_lo","k_hi","p_lo","p_hi","out_min","rise","pull","hold","fall","tail","i_pull","i_hold",
+                  "u_fix","u_start","flags","hold_s","r","v_ref","v_pump"];
+const FL_LEARNED = 4, FL_BLECFG = 16;
+const SVC = "49535343-fe7d-4ae5-8fa9-9fafd205e455";
+const CH_NOTIFY = "49535343-1e4d-4bd9-ba61-23c647249616";   /* Modul -> Browser */
+const CH_WRITE  = "49535343-8841-43f4-a8d4-ecbe34729bb3";   /* Browser -> Modul */
+
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmt = (v, d=1) => (v == null || isNaN(v)) ? "–" : Number(v).toLocaleString("de-DE", {minimumFractionDigits:d, maximumFractionDigits:d});
+
+/* ====================================================================== Verbindung
+   Jede Verbindung liefert empfangene Bytes an this.rx(Uint8Array) und sendet mit sendBytes(Uint8Array). */
+class LineBuf {
+  constructor(cb){ this.s = ""; this.cb = cb; }
+  push(txt){
+    this.s += txt;
+    let i;
+    while ((i = this.s.search(/[\r\n]/)) >= 0) {
+      const l = this.s.slice(0, i).replace(/%[^%]*%/g, "").replace(/[^\x20-\x7e]/g, "").trim();
+      this.s = this.s.slice(i + 1);
+      if (l) this.cb(l);
+    }
+    if (this.s.length > 2000) this.s = "";
+  }
+}
+class Link {
+  constructor(){ this.rx = () => {}; this.closed = () => {}; }
+  send(line){ return this.sendBytes(enc.encode(line + "\n")); }
+}
+class BleLink extends Link {
+  async open(){
+    if (!navigator.bluetooth) throw new Error("Dieser Browser kann kein Bluetooth. Chrome auf Android oder Windows verwenden.");
+    this.dev = await navigator.bluetooth.requestDevice({
+      filters: [{namePrefix: "Pumpenmodul"}, {namePrefix: "RN487"}, {services: [SVC]}],
+      optionalServices: [SVC]});
+    this.want = true;
+    this.dev.addEventListener("gattserverdisconnected", () => this.lost());
+    await this.setup();
+    this.name = this.dev.name || "Bluetooth";
+  }
+  async setup(){
+    const gatt = await this.dev.gatt.connect();
+    const svc = await gatt.getPrimaryService(SVC);
+    this.tx = await svc.getCharacteristic(CH_WRITE);
+    const rx = await svc.getCharacteristic(CH_NOTIFY);
+    rx.addEventListener("characteristicvaluechanged", e => this.rx(new Uint8Array(e.target.value.buffer.slice(0))));
+    await rx.startNotifications();
+    this.up = true;
+  }
+  async lost(){                                   /* Funk weg (z. B. Neustart des Moduls): wieder verbinden */
+    this.up = false;
+    for (let k = 0; this.want && k < 12; k++) {
+      await sleep(900);
+      try { await this.setup(); return; } catch (e) {}
+    }
+    if (this.want) this.closed();
+  }
+  async sendBytes(b){
+    for (let i = 0; i < b.length; i += 20) {      /* höchstens 20 Byte je Paket */
+      if (!this.up) throw new Error("Funkverbindung unterbrochen");
+      const part = b.slice(i, i + 20);
+      if (this.safe || !this.tx.writeValueWithoutResponse) {     /* Update: jedes Paket bestätigt */
+        if (this.tx.writeValueWithResponse) await this.tx.writeValueWithResponse(part); else await this.tx.writeValue(part);
+      } else { await this.tx.writeValueWithoutResponse(part); await sleep(15); }
+    }
+  }
+  close(){ this.want = false; try { this.dev.gatt.disconnect(); } catch(e){} }
+}
+class SerialLink extends Link {                   /* Web Serial: Notebook, neuere Android-Versionen */
+  async open(){
+    this.port = await navigator.serial.requestPort();
+    await this.port.open({baudRate: 115200});
+    this.w = this.port.writable.getWriter();
+    this.run = true;
+    (async () => {
+      const r = this.port.readable.getReader();
+      this.r = r;
+      try { while (this.run) { const {value, done} = await r.read(); if (done) break; this.rx(value); } }
+      catch(e){} finally { try { r.releaseLock(); } catch(e){} if (this.run) this.closed(); }
+    })();
+    this.name = "USB-Kabel";
+  }
+  async sendBytes(b){ await this.w.write(b); }
+  async close(){ this.run = false; try { await this.r.cancel(); } catch(e){} try { this.w.releaseLock(); await this.port.close(); } catch(e){} }
+}
+class UsbLink extends Link {                      /* WebUSB, USB-Seriell nach CDC-ACM: Android ohne Web Serial */
+  async open(){
+    const d = this.d = await navigator.usb.requestDevice({filters: [{vendorId: 0x1A86}, {classCode: 2}]});
+    await d.open();
+    if (d.configuration === null) await d.selectConfiguration(1);
+    let comm = null, data = null;
+    for (const itf of d.configuration.interfaces) {
+      const alt = itf.alternates[0];
+      if (alt.interfaceClass === 0x0A) {
+        data = itf.interfaceNumber;
+        for (const ep of alt.endpoints) if (ep.type === "bulk") { if (ep.direction === "in") this.epIn = ep.endpointNumber; else this.epOut = ep.endpointNumber; }
+      } else if (alt.interfaceClass === 0x02) comm = itf.interfaceNumber;
+    }
+    if (data === null || this.epIn == null || this.epOut == null) throw new Error("Das ist kein USB-Seriell-Gerät nach CDC-Standard.");
+    if (comm !== null) { try { await d.claimInterface(comm); } catch(e){} }
+    await d.claimInterface(data);
+    const ctl = {requestType: "class", recipient: "interface", index: comm === null ? data : comm};
+    await d.controlTransferOut({...ctl, request: 0x20, value: 0}, new Uint8Array([0x00, 0xC2, 0x01, 0x00, 0, 0, 8]));   /* 115200 8N1 */
+    await d.controlTransferOut({...ctl, request: 0x22, value: 0});                                                    /* DTR, RTS aus */
+    this.run = true;
+    (async () => {
+      try { while (this.run) { const r = await d.transferIn(this.epIn, 64); if (r.data && r.data.byteLength) this.rx(new Uint8Array(r.data.buffer.slice(0))); } }
+      catch(e){} finally { if (this.run) this.closed(); }
+    })();
+    this.name = "USB-Kabel";
+  }
+  async sendBytes(b){ await this.d.transferOut(this.epOut, b); }
+  async close(){ this.run = false; try { await this.d.close(); } catch(e){} }
+}
+
+/*<updater>*/
+/* ---------------------------------------------------------------------- Firmware-Update
+   Gegenstück zum Bootloader (firmware/boot/boot_proto.h). Rahmen: A5 lfd kmd n daten crc16;
+   Antwort: 5A lfd status n daten crc16. */
+const BP = {PAGE: 128, APP_START: 0x0800, INFO: 1, BEGIN: 2, WRITE: 3, END: 4, RUN: 5};
+function crc16(bytes, c = 0xFFFF){
+  for (let d of bytes) {
+    d ^= c & 0xFF;
+    d ^= (d << 4) & 0xFF;
+    c = (((d << 8) | (c >> 8)) ^ (d >> 4) ^ (d << 3)) & 0xFFFF;
+  }
+  return c;
+}
+class BootClient {
+  constructor(write){ this.write = write; this.seq = 0; this.buf = []; this.waiter = null; }
+  feed(u8){                                      /* empfangene Bytes; fremde Zeichen dazwischen stören nicht */
+    for (const b of u8) this.buf.push(b);
+    for (;;) {
+      const i = this.buf.indexOf(0x5A);
+      if (i < 0) { this.buf.length = 0; return; }
+      if (i) this.buf.splice(0, i);
+      if (this.buf.length < 4) return;
+      const n = this.buf[3];
+      if (n > 16) { this.buf.shift(); continue; }
+      if (this.buf.length < 6 + n) return;
+      const f = this.buf.slice(0, 6 + n), c = crc16(f.slice(1, 4 + n));
+      if (f[4 + n] !== (c & 0xFF) || f[5 + n] !== (c >> 8)) { this.buf.shift(); continue; }
+      this.buf.splice(0, 6 + n);
+      if (this.waiter && f[1] === this.waiter.seq) { const w = this.waiter; this.waiter = null; clearTimeout(w.t); w.res({status: f[2], data: f.slice(4, 4 + n)}); }
+    }
+  }
+  async req(cmd, payload = [], timeout = 1500, tries = 5){
+    let last = "keine Antwort";
+    for (let k = 0; k < tries; k++) {
+      const seq = this.seq = (this.seq + 1) & 0xFF;
+      const body = [seq, cmd, payload.length, ...payload], c = crc16(body);
+      const p = new Promise(res => { this.waiter = {seq, res, t: setTimeout(() => { this.waiter = null; res(null); }, timeout)}; });
+      try { await this.write(new Uint8Array([0xA5, ...body, c & 0xFF, c >> 8])); }
+      catch (e) { last = e.message; }
+      const r = await p;
+      if (r && r.status !== 0x10) return r;       /* 0x10 = Rahmen kam beschädigt an: wiederholen */
+    }
+    throw new Error("Bootloader antwortet nicht (" + last + ")");
+  }
+  async info(tries = 5){
+    const r = await this.req(BP.INFO, [], 1200, tries), d = r.data;
+    return {proto: d[0], page: d[1], start: d[2] | d[3] << 8, max: d[4] | d[5] << 8, valid: !!d[6],
+            sig: d.slice(7, 10).map(x => x.toString(16).padStart(2, "0")).join("")};
+  }
+  async update(image, progress = () => {}){
+    const inf = await this.info(10);
+    if (inf.page !== BP.PAGE || inf.start !== BP.APP_START) throw new Error("Bootloader passt nicht zu dieser Seite");
+    if (image.length < 64 || image.length > inf.max) throw new Error("Firmware-Datei hat eine unpassende Größe");
+    const ok = (r, what) => { if (r.status) throw new Error(what + " fehlgeschlagen (Status " + r.status + ")"); };
+    ok(await this.req(BP.BEGIN, [], 2500), "Vorbereiten");
+    const pages = Math.ceil(image.length / BP.PAGE);
+    for (let k = 0; k < pages; k++) {
+      const a = BP.APP_START + k * BP.PAGE, pl = new Uint8Array(2 + BP.PAGE).fill(0xFF);
+      pl[0] = a & 0xFF; pl[1] = a >> 8;
+      pl.set(image.subarray(k * BP.PAGE, (k + 1) * BP.PAGE), 2);
+      ok(await this.req(BP.WRITE, pl, 2500, 8), "Schreiben bei 0x" + a.toString(16));
+      progress((k + 1) / pages);
+    }
+    const c = crc16(image);
+    ok(await this.req(BP.END, [image.length & 0xFF, image.length >> 8, c & 0xFF, c >> 8], 4000), "Prüfen");
+    ok(await this.req(BP.RUN, [], 2500), "Starten");
+  }
+}
+/*</updater>*/
+
+/* ---------------------------------------------------------------------- Nachbildung des Moduls
+   Verhält sich am Protokoll wie die Firmware; damit lässt sich die Seite ohne Hardware ausprobieren. */
+class SimLink extends Link {
+  constructor(){
+    super();
+    this.name = "Simulation";
+    this.flash = null; this.boot = null; this.fw = "sim-alt";
+    this.pump = {r: 9.5, vol: 21.3, ian: 0.62};      /* angeschlossene Pumpe */
+    this.cfg = {k_lo:1000,k_hi:1000,p_lo:1580,p_hi:660,out_min:110,rise:0,pull:40,hold:0,fall:0,tail:6,
+                i_pull:1260,i_hold:0,u_fix:0,u_start:12000,flags:1,hold_s:60,r:0,v_ref:0,v_pump:0};
+    this.st = {per:0,w:0,n_in:0,n_out:0,pend:0,i:0,vp:0,vn:0,uset:0,u:0,buck:0,run:0,left:0,cnt:0,minp:0,f:32,lock:0,ble:1,blecfg:2};
+    this.ml = 0;                                       /* Füllstand der gedachten Spritze */
+    this.heat = false;
+  }
+  async open(){ setTimeout(() => this.out("E boot fw=" + this.fw), 50); }
+  close(){ clearInterval(this.tmr); clearInterval(this.htmr); }
+  out(l){ this.rx(enc.encode(l + "\r\n")); }
+  emit(l){ setTimeout(() => this.out(l), 20); }
+  async sendBytes(u8){
+    if (this.boot) { this.bootFeed(u8); return; }
+    for (const l of dec.decode(u8).split("\n")) if (l.trim()) await this.line(l);
+  }
+  /* nachgebildeter Bootloader: nimmt Seiten an, prüft am Ende die Summe und startet "neu" */
+  bootFeed(u8){
+    const B = this.boot;
+    for (const b of u8) B.buf.push(b);
+    while (B.buf.length >= 6 && B.buf[0] !== 0xA5) B.buf.shift();
+    if (B.buf.length < 4 || B.buf.length < 6 + B.buf[3]) return;
+    const n = B.buf[3], f = B.buf.splice(0, 6 + n), pl = f.slice(4, 4 + n);
+    let st = 0, data = [];
+    if (crc16(f.slice(1, 4 + n)) !== (f[4 + n] | f[5 + n] << 8)) st = 0x10;
+    else if (f[2] === 1) data = [1, 128, 0x00, 0x08, 0x80, 0x77, B.valid ? 1 : 0, 0x1e, 0x95, 0x22];
+    else if (f[2] === 2) { B.valid = false; B.img = new Uint8Array(0x7780).fill(0xFF); }
+    else if (f[2] === 3) B.img.set(pl.slice(2), (pl[0] | pl[1] << 8) - 0x800);
+    else if (f[2] === 4) { const len = pl[0] | pl[1] << 8; if (crc16(B.img.subarray(0, len)) === (pl[2] | pl[3] << 8)) B.valid = true; else st = 4; }
+    else if (f[2] === 5) { if (!B.valid) st = 5; }
+    const body = [f[1], st, data.length, ...data], c = crc16(body);
+    setTimeout(() => {
+      this.rx(new Uint8Array([0x5A, ...body, c & 0xFF, c >> 8]));
+      if (f[2] === 5 && !st) { this.boot = null; this.fw = this.nextFw || "sim-neu"; setTimeout(() => this.out("E boot fw=" + this.fw), 150); }
+    }, window.SIM_SPEED ? 1 : 12);
+  }
+  kv(o){ return Object.entries(o).map(([k,v]) => `${k}=${Math.round(v)}`).join(" "); }
+  stroke(){
+    const c = this.cfg, s = this.st;
+    s.cnt++; s.n_out++;
+    const soft = 1 - 0.02 * Math.min(1, c.rise / 30);            /* weicher Hub fördert etwas weniger */
+    this.ml += this.pump.vol * soft * (0.997 + Math.random() * 0.006) / 1000;
+    s.i = c.i_pull * (0.97 + Math.random() * 0.02);
+    s.vn = 1400 + Math.random() * 300;
+    s.vp = s.i / 1000 * this.pump.r * 1000 * 1.04 + s.vn;
+    s.uset = s.vp; s.u = s.vp; s.buck = 1;
+  }
+  startRun(n, mhz){
+    clearInterval(this.tmr);
+    const s = this.st;
+    s.run = 1; s.left = n;
+    let tick = 0;
+    this.tmr = setInterval(() => {
+      this.stroke();
+      if (s.left && !--s.left) { s.run = 0; clearInterval(this.tmr); }
+      if (++tick % Math.max(1, Math.round(mhz / 1000)) === 0) this.emit(`R cnt=${s.cnt} left=${s.left}`);
+    }, Math.max(20, 1e6 / mhz / (window.SIM_SPEED || 1)));
+  }
+  async line(line){
+    const a = line.trim().split(/\s+/), c = this.cfg, s = this.st;
+    const num = t => { const v = parseFloat(String(t).replace(",", ".")); return String(t).includes(".") || String(t).includes(",") ? Math.round(v * 1000) : v; };
+    switch (a[0]) {
+      case "?":
+        s.minp = Math.round((c.i_pull / 1000) ** 2 * (c.r / 100) * (c.rise / 2 + c.pull) / 4);
+        this.emit("CFG fw=" + this.fw + " " + this.kv(c)); this.emit("ST " + this.kv(s)); break;
+      case "set": {
+        const v = num(a[2]);
+        if (!(a[1] in c) || isNaN(v)) { this.emit("ERR key"); break; }
+        const t = Object.assign({}, c, {[a[1]]: v});
+        const len = t.rise + t.pull + t.hold + t.fall + t.tail;
+        if (len > 150 || len + 30 > t.out_min || t.p_lo <= t.p_hi) { this.emit("ERR profil"); break; }
+        c[a[1]] = v;
+        s.f = (c.flags & 4) ? (s.f & ~32) : (s.f | 32);
+        this.emit("OK " + a[1]); break; }
+      case "save": this.emit("OK save"); break;
+      case "default": Object.assign(c, {k_lo:1000,k_hi:1000,pull:40,rise:0,hold:0,fall:0,i_pull:1260,i_hold:0,u_fix:0,flags:1,r:0,v_ref:0,v_pump:0}); s.f |= 32; this.emit("OK default"); break;
+      case "clear": s.f &= 32; s.lock = 0; this.emit("OK clear"); break;
+      case "mess": {
+        const r = Math.round(this.pump.r * 100 * (0.99 + Math.random() * 0.02)), cls = r < 1800 ? 12 : 24;
+        c.r = r; c.flags = (c.flags & ~8) | (cls === 24 ? 8 : 0) | 4; c.i_pull = Math.min(2200, Math.round(cls * 100000 / r));
+        c.i_hold = 0; c.u_fix = 0; c.u_start = cls * 1000; s.f &= ~32;
+        setTimeout(() => this.out(`M r=${r} tr=${cls === 12 ? 420 : 1900} cls=${cls} inom=${Math.round(cls * 100000 / r)} i=${cls === 12 ? 300 : 150} vp=7980 vn=${cls === 12 ? 5080 : 2540}`), 900);
+        break; }
+      case "lern": {
+        if (!(c.flags & 4)) { this.emit("ERR lern mess"); break; }
+        const un = (c.flags & 8) ? 24000 : 12000, R = this.pump.r, ian = this.pump.ian * (un === 24000 ? 0.5 : 1) * 1000;
+        let k = 0, hit = 0;
+        const step = () => {
+          const v = Math.max(6000, un * (40 + 8 * k) / 100), iend = v / R * 0.97;
+          const dip = iend > ian * 1.05 ? 1 : 0;
+          this.stroke();
+          this.out(`L v=${Math.round(v)} i=${Math.round(iend)} dip=${dip}` + (dip ? ` ipk=${Math.round(ian)} t=${14 - k} d=${20 + 3 * k}` : ""));
+          if (dip) hit++;
+          if (hit >= 2 || ++k >= 10) {
+            const ip = Math.min(hit ? ian * 1.3 : un / R, un / R * 1.1);
+            c.i_pull = Math.round(ip);
+            this.out(`L end ian=${hit ? Math.round(ian) : 0} uan=${Math.round(v)} t=${14 - k} ipull=${Math.round(ip)}`);
+          } else setTimeout(step, 350);
+        };
+        setTimeout(step, 300); break; }
+      case "run": case "step": {
+        if (!(c.flags & 4)) { this.emit("ERR run mess"); break; }
+        if (this.heat) { this.emit("ERR run busy"); break; }
+        const n = a[0] === "step" ? (num(a[1]) || 1) : (num(a[1]) || 0);
+        const mhz = a[0] === "step" ? 4000 : Math.min(8000, Math.max(200, num(a[2]) || 2500));
+        this.startRun(n, mhz); this.emit("OK run"); break; }
+      case "stop": clearInterval(this.tmr); s.run = 0; this.emit("OK stop"); break;
+      case "zero": s.cnt = 0; this.emit("OK zero"); break;
+      case "curve": {
+        const n = Math.min(64, c.rise + c.pull + c.hold + c.fall), v = [], tau = 3.5, ip = c.i_pull;
+        for (let t = 1; t <= n; t++) {
+          let i = Math.min(ip * (c.rise ? Math.min(1, t / c.rise) : 1), ip * 1.25 * (1 - Math.exp(-t / tau)));
+          if (t > 7 && i < ip) { const x = (t - 7) / 2.5; i -= 90 * x * Math.exp(1 - x); }
+          if (t > c.rise + c.pull) i = c.hold ? c.i_hold : i * 0.3;
+          v.push(Math.max(0, Math.round(i + Math.random() * 4)));
+        }
+        this.emit(`C n=${n} ${v.join(",")}`); break; }
+      case "log": this.emit("OK log"); break;
+      case "boot": clearInterval(this.tmr); s.run = 0; this.out("OK boot"); this.boot = {buf: [], valid: true}; break;
+      case "help": this.emit("? | set <name> <wert> | save | default | clear | mess | lern | run N mHz | step N | stop | zero | curve | log 0/1"); break;
+      default: this.emit("ERR cmd");
+    }
+  }
+}
+
+/* ====================================================================== Gerätezustand */
+const dev = {link: null, cfg: {}, st: {}, dirty: false, busy: false, waiters: [], lastOut: null, lern: [],
+             boot: null, inBoot: false};
+
+function logLine(l, dir){
+  const el = $("log");
+  el.textContent += (dir === ">" ? "> " : "") + l + "\n";
+  if (el.textContent.length > 20000) el.textContent = el.textContent.slice(-15000);
+  el.scrollTop = el.scrollHeight;
+}
+function parseKV(l){
+  const o = {};
+  for (const m of l.matchAll(/(\w+)=(\S+)/g)) o[m[1]] = isNaN(m[2]) ? m[2] : Number(m[2]);
+  return o;
+}
+function onLine(l){
+  logLine(l);
+  const tag = l.split(" ")[0];
+  if (tag === "CFG") { dev.cfg = parseKV(l); renderCfg(); bakAuto(); }
+  else if (tag === "ST") { dev.st = parseKV(l); renderSt(); }
+  else if (tag === "R") { Object.assign(dev.st, parseKV(l)); dev.st.run = 1; renderSt(); }
+  else if (tag === "E" && l.startsWith("E out")) { dev.lastOut = parseKV(l); }
+  else if (tag === "E" && l.startsWith("E fault")) { poll(); }
+  else if (tag === "C") { drawCurve(l.replace(/^C n=\d+\s*/, "").split(",").map(Number)); }
+  for (let i = 0; i < dev.waiters.length; i++) {
+    const w = dev.waiters[i];
+    if (w.re.test(l)) { dev.waiters.splice(i, 1); clearTimeout(w.t); w.res(l); break; }
+  }
+}
+let chain = Promise.resolve();
+/* Kommando senden und auf die passende Antwortzeile warten (Kommandos laufen nacheinander) */
+function cmd(line, re = /^(OK|ERR)\b/, timeout = 4000){
+  const job = async () => {
+    if (!dev.link) throw new Error("nicht verbunden");
+    logLine(line, ">");
+    const p = new Promise((res, rej) => {
+      const w = {re, res};
+      w.t = setTimeout(() => { dev.waiters = dev.waiters.filter(x => x !== w); rej(new Error("keine Antwort auf „" + line + "“")); }, timeout);
+      dev.waiters.push(w);
+    });
+    await dev.link.send(line);
+    return p;
+  };
+  const r = chain.then(job, job);
+  chain = r.catch(() => {});
+  return r;
+}
+async function poll(){ if (dev.link && !dev.busy && !dev.boot) { try { await cmd("?", /^ST\b/, 3000); dev.miss = 0; } catch(e){ if (++dev.miss === 2) probeBoot(); } } }
+/* Keine Antwort auf "?": vielleicht wartet das Modul im Bootloader (Anwendung fehlt oder Taste gehalten) */
+async function probeBoot(){
+  if (!dev.link || dev.boot) return;
+  const bc = dev.boot = new BootClient(b => dev.link.sendBytes(b));
+  try { const inf = await bc.info(2); dev.inBoot = true; showFw(`Das Modul wartet im Bootloader (Anwendung ${inf.valid ? "vorhanden" : "fehlt oder ist beschädigt"}). Jetzt Firmware aufspielen.`, "warn"); }
+  catch (e) { dev.inBoot = false; }
+  dev.boot = null;
+}
+async function setKey(k, v){
+  const r = await cmd(`set ${k} ${Math.round(v)}`);
+  if (r.startsWith("ERR")) throw new Error(r === "ERR profil" ? "Profil passt nicht (Hub länger als der Mindestabstand?)" : r === "ERR range" ? "Wert außerhalb des Bereichs" : r);
+  dev.cfg[k] = Math.round(v); dev.dirty = true; renderCfg();
+}
+
+async function connect(link){
+  $("connMsg").innerHTML = "";
+  try {
+    const lb = new LineBuf(l => window.onLineAll(l));
+    link.rx = b => { if (dev.boot) dev.boot.feed(b); else lb.push(dec.decode(b)); };
+    link.closed = () => disconnected("Verbindung getrennt.");
+    await link.open();
+    dev.link = link; dev.miss = 0; dev.inBoot = false;
+    $("pill").textContent = link.name; $("pill").className = "on";
+    for (const b of document.querySelectorAll("button.b, select, input")) b.disabled = false;
+    $("btnBle").style.display = $("btnSer").style.display = $("btnSim").style.display = "none";
+    $("btnOff").style.display = "";
+    await sleep(link instanceof BleLink ? 600 : 100);
+    await poll();
+    dev.timer = setInterval(poll, 2000);
+  } catch (e) {
+    if (e.name !== "NotFoundError") $("connMsg").innerHTML = `<div class="msg bad">${e.message}</div>`;
+  }
+}
+function disconnected(why){
+  if (!dev.link) return;
+  clearInterval(dev.timer);
+  try { dev.link.close(); } catch(e){}
+  dev.link = null;
+  $("pill").textContent = "nicht verbunden"; $("pill").className = "";
+  $("btnBle").style.display = $("btnSer").style.display = $("btnSim").style.display = "";
+  $("btnOff").style.display = "none";
+  if (why) $("connMsg").innerHTML = `<div class="msg warn">${why}</div>`;
+}
+
+/* ====================================================================== Anzeige */
+const mv = v => fmt(v / 1000, 1) + " V";
+function renderCfg(){
+  const c = dev.cfg;
+  if (c.flags == null) return;
+  const one = c.flags & 1;
+  $("kMode").textContent = !(c.flags & 4) ? "nicht eingelernt" : one ? "1:1" : "Umrechnung";
+  $("kK").textContent = one ? "1,000" : (c.k_lo === c.k_hi ? fmt(c.k_lo / 1000, 3) : fmt(c.k_lo / 1000, 2) + " … " + fmt(c.k_hi / 1000, 2));
+  if (document.activeElement !== $("selMode")) $("selMode").value = one ? "1" : "0";
+  if (document.activeElement !== $("selLoad")) $("selLoad").value = (c.flags & 2) ? "1" : "0";
+  if (document.activeElement !== $("inPlo")) $("inPlo").value = c.p_lo;
+  if (document.activeElement !== $("inPhi")) $("inPhi").value = c.p_hi;
+  renderFw();
+  $("dirtyHint").textContent = dev.dirty ? "Es gibt Änderungen, die noch nicht im Modul gespeichert sind." : "";
+  $("btnSave").className = dev.dirty ? "b warn" : "b";
+  renderSliders(); renderCal(); renderRate();
+}
+function renderRate(){
+  const c = dev.cfg, s = dev.st;
+  if (!c.p_hi) return;
+  const need = ((c.flags & 1) ? 1 : c.k_hi / 1000) * 1000 / c.p_hi;
+  const max = 1000 / Math.max(c.out_min, s.minp || 0, 1);
+  $("rateWarn").innerHTML = need > max * 0.95
+    ? `<div class="msg bad">Pumpe zu klein oder Hub zu lang: nötig sind bis ${fmt(need,1)} Hübe/s, möglich sind ${fmt(max,1)}.</div>`
+    : `<p class="hint">Pumpentakt auf größter Stufe: ${fmt(need,1)} Hz, zulässig bis ${fmt(max,1)} Hz.</p>`;
+}
+function renderSt(){
+  const s = dev.st, c = dev.cfg;
+  $("kHeat").textContent = s.per ? fmt(1000 / s.per, 2) + " Hz" : "–";
+  $("lastPer").textContent = s.per ? s.per + " ms" : "–";
+  $("kIn").textContent = s.n_in ?? "–";
+  $("kOut").textContent = s.n_out ?? "–";
+  $("kI").textContent = s.i ? fmt(s.i / 1000, 2) + " A" : "–";
+  $("kU").textContent = s.buck ? mv(s.u || s.uset) : "aus";
+  let dT = "–";
+  if (s.i > 100 && s.vp > s.vn && c.r) {
+    const rNow = (s.vp - s.vn) / s.i;                       /* Ohm */
+    const k = (rNow / (c.r / 100) - 1) / 0.0039;
+    if (k > -40 && k < 200) dT = (k >= 0 ? "+" : "") + fmt(k, 0) + " K";
+  }
+  $("kT").textContent = dT;
+  $("calCnt").textContent = s.cnt ?? 0;
+  const f = s.f || 0;
+  $("faultBox").innerHTML = FAULTS.filter(x => f & x[0]).map(x => `<div class="msg bad"><b>Fehler ${x[1]}</b><br>${x[2]}</div>`).join("");
+  if (dev.link instanceof SimLink) $("simSyringe").innerHTML = `<div class="msg ok">Gedachte Spritze: <b>${fmt(dev.link.ml, 2)} ml</b> <button class="b sec" onclick="dev.link.ml=0;renderSt()">leeren</button></div>`;
+  renderRate();
+}
+
+/* ====================================================================== Seite Pumpe */
+function inductance(m){                                     /* grob, aus der Zeit bis 75 mA bei rund 8 V */
+  const R = m.r / 100, U = (m.vp || 8000) / 1000 - 0.2, t = Math.max(50, m.tr - 100) / 1e6, x = 0.075 * R / U;
+  return x >= 0.95 ? null : -R * t / Math.log(1 - x) * 1000; /* mH */
+}
+function renderPumpList(m){
+  const R = m ? m.r / 100 : null, cls = m ? m.cls : 0;
+  const rows = PUMPS.filter(p => !cls || !p.u || p.u === cls).map(p => {
+    const fit = R && p.r ? (R >= p.r[0] && R <= p.r[1]) : null;
+    return `<tr><td><b>${p.name}</b><br><span class="hint">${p.note}</span>${fit === true ? ' <span class="tag">Widerstand passt</span>' : fit === false ? ' <span class="tag">Widerstand passt nicht</span>' : ""}</td>
+      <td><button class="b sec" data-pump="${p.id}">Wählen</button></td></tr>`;
+  }).join("");
+  $("pumpList").innerHTML = `<table>${rows}</table><div id="pumpMsg"></div>`;
+  for (const b of $("pumpList").querySelectorAll("button")) b.onclick = () => choosePump(b.dataset.pump);
+}
+async function choosePump(id){
+  const p = PUMPS.find(x => x.id === id);
+  try {
+    await setKey("pull", p.pull);
+    localStorage.setItem("pm_pump", id);
+    $("pumpMsg").innerHTML = `<div class="msg ok">${p.name} gewählt: Impuls ${p.pull} ms${p.vol ? ", Richtwert " + p.vol + " µl je Hub (für die Vorschläge beim Kalibrieren)" : ""}. Jetzt „Im Modul speichern“.</div>`;
+    renderCal();
+  } catch (e) { $("pumpMsg").innerHTML = `<div class="msg bad">${e.message}</div>`; }
+}
+async function doMess(){
+  $("messOut").innerHTML = '<p class="hint">Messe …</p>';
+  dev.busy = true;
+  try {
+    const l = await cmd("mess", /^(M |ERR mess)/, 8000);
+    if (l.startsWith("ERR")) {
+      const why = {open:"Keine Pumpe gefunden (kein Strom).", short:"Kurzschluss am Pumpenausgang.", busy:"Die Heizung taktet gerade oder ein Lauf ist aktiv.", u:"Die Prüfspannung wurde nicht erreicht.", abort:"Abgebrochen."}[l.split(" ")[2]] || l;
+      $("messOut").innerHTML = `<div class="msg bad">${why}</div>`;
+    } else {
+      const m = parseKV(l), L = inductance(m);
+      dev.dirty = true;
+      $("messOut").innerHTML = `<div class="grid">
+        <div class="kpi"><b>${fmt(m.r / 100, 2)} Ω</b><span>Spulenwiderstand</span></div>
+        <div class="kpi"><b>${m.cls} V</b><span>Spannungsklasse</span></div>
+        <div class="kpi"><b>${fmt(m.inom / 1000, 2)} A</b><span>Nennstrom (U / R)</span></div>
+        <div class="kpi"><b>${L ? "≈ " + fmt(L, 0) + " mH" : "–"}</b><span>Induktivität, grob</span></div></div>
+        <div class="msg ok">Pumpe als ${m.cls}-V-Typ eingestellt. Unten den Typ wählen, dann speichern.</div>`;
+      renderPumpList(m);
+    }
+  } catch (e) { $("messOut").innerHTML = `<div class="msg bad">${e.message}</div>`; }
+  dev.busy = false; poll();
+}
+async function doLern(){
+  if (!confirm("Die Pumpe fördert dabei einige Hübe. Leitung am Heizgerät abgezogen?")) return;
+  $("lernOut").innerHTML = '<p class="hint">Suche … (dauert bis zu 15 s)</p>';
+  dev.busy = true; dev.lern = [];
+  const grab = l => { if (/^L v=/.test(l)) dev.lern.push(parseKV(l)); };
+  const orig = onLineHook; onLineHook = grab;
+  try {
+    const l = await cmd("lern", /^(L end|ERR lern)/, 25000);
+    if (l.startsWith("ERR")) {
+      $("lernOut").innerHTML = `<div class="msg bad">${{mess:"Erst die Pumpe ausmessen.", busy:"Die Heizung taktet gerade oder ein Lauf ist aktiv.", abort:"Abgebrochen."}[l.split(" ")[2]] || l}</div>`;
+    } else {
+      const e = parseKV(l);
+      const rows = dev.lern.map(x => `<tr><td>${mv(x.v)}</td><td>${fmt(x.i / 1000, 2)} A</td><td>${x.dip ? "Anker läuft, Knick bei " + fmt(x.ipk / 1000, 2) + " A nach " + x.t + " ms" : "keine Bewegung erkannt"}</td></tr>`).join("");
+      dev.dirty = true;
+      $("lernOut").innerHTML = `<table><tr><th>Spannung</th><th>Endstrom</th><th>Ergebnis</th></tr>${rows}</table>` +
+        (e.ian ? `<div class="msg ok">Anzugsstrom ${fmt(e.ian / 1000, 2)} A. Arbeitsstrom auf ${fmt(e.ipull / 1000, 2)} A gesetzt (1,3-fach, höchstens Nennstrom + 10 %).</div>`
+               : `<div class="msg warn">Kein eindeutiger Knick gefunden. Arbeitsstrom bleibt beim Nennstrom ${fmt(e.ipull / 1000, 2)} A.</div>`);
+    }
+  } catch (e) { $("lernOut").innerHTML = `<div class="msg bad">${e.message}</div>`; }
+  onLineHook = orig; dev.busy = false; poll();
+}
+let onLineHook = null;
+{ const base = onLine; window.onLineAll = l => { if (onLineHook) onLineHook(l); base(l); }; }
+
+/* ====================================================================== Seite Kalibrieren */
+const cal = JSON.parse(localStorage.getItem("pm_cal") || "null") || {ref:{lo:[],hi:[]}, pump:{lo:[],hi:[]}};
+let calStep = 0, calRuns = [];
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+function calSave(){ localStorage.setItem("pm_cal", JSON.stringify(cal)); }
+function volOf(role, pt){
+  const a = cal[role][pt].length ? cal[role][pt] : cal[role][pt === "lo" ? "hi" : "lo"];
+  return mean(a);
+}
+function nominalVol(role){
+  const v = volOf(role, "hi");
+  if (v) return v;
+  if (role === "ref") return dev.cfg.v_ref ? dev.cfg.v_ref / 100 : 44;
+  const p = PUMPS.find(x => x.id === localStorage.getItem("pm_pump"));
+  return dev.cfg.v_pump ? dev.cfg.v_pump / 100 : (p && p.vol) || 21;
+}
+function calHzDefault(){
+  const c = dev.cfg, role = $("calRole").value, pt = $("calPoint").value;
+  if (!c.p_hi) return 2.5;
+  const fHeat = 1000 / (pt === "hi" ? c.p_hi : c.p_lo);
+  const k = role === "ref" ? 1 : nominalVol("ref") / nominalVol("pump");
+  const max = 1000 / Math.max(c.out_min || 110, (dev.st.minp || 0), 125);
+  return Math.round(Math.min(max, fHeat * k) * 10) / 10;
+}
+function renderCal(){
+  if (document.activeElement !== $("calHz") && !$("calHz").dataset.user) $("calHz").value = calHzDefault();
+  for (const li of $("calSteps").children) {
+    const s = Number(li.dataset.s);
+    li.className = s < calStep ? "done" : s === calStep ? "cur" : "";
+    for (const b of li.querySelectorAll("button")) b.disabled = !dev.link || s !== calStep;
+  }
+  const cell = (id, role, pt) => { const a = cal[role][pt]; $(id).textContent = a.length ? fmt(mean(a), 2) + (a.length > 1 ? ` (${a.length} Läufe)` : "") : "–"; };
+  cell("vRefLo", "ref", "lo"); cell("vRefHi", "ref", "hi"); cell("vPumpLo", "pump", "lo"); cell("vPumpHi", "pump", "hi");
+  const k = pt => (volOf("ref", pt) && volOf("pump", pt)) ? volOf("ref", pt) / volOf("pump", pt) : null;
+  $("kLo").textContent = k("lo") ? fmt(k("lo"), 3) : "–";
+  $("kHi").textContent = k("hi") ? fmt(k("hi"), 3) : "–";
+  $("btnApplyK").disabled = !dev.link || !k("hi");
+}
+async function calAction(a){
+  const hz = parseFloat($("calHz").value) || 2.5, mhz = Math.round(hz * 1000);
+  const run = async (n, f) => { const r = await cmd(`run ${n} ${f}`); if (r.startsWith("ERR")) throw new Error(r === "ERR run mess" ? "Erst die Pumpe ausmessen (Seite „Pumpe“)." : "Die Heizung taktet gerade – Service-Läufe gehen nur bei ausgeschalteter Heizung."); };
+  try {
+    if (a === "bleed") await run(0, Math.min(5000, Math.round(1e6 / Math.max(dev.cfg.out_min || 110, dev.st.minp || 0, 200))));
+    else if (a === "pre") await run(0, mhz);
+    else if (a === "stop") await cmd("stop");
+    else if (a === "s1" || a === "s5") { const r = await cmd("step " + (a === "s1" ? 1 : 5)); if (r.startsWith("ERR")) throw new Error("Einzelhub nicht möglich: " + r); }
+    else if (a === "next") { await cmd("stop"); calStep = 1; }
+    else if (a === "zero") { await cmd("stop"); await cmd("zero"); calStep = 2; }
+    else if (a === "run") {
+      const vol = (parseFloat($("calV1").value) - parseFloat($("calV0").value)) * 1000;       /* µl */
+      const done = dev.st.cnt || 0;
+      const n = Math.max(1, Math.floor(vol * 0.94 / nominalVol($("calRole").value)) - done);
+      await run(n, mhz);
+    }
+    else if (a === "done") {
+      await cmd("stop"); await sleep(300); await cmd("?", /^ST\b/);
+      const vol = (parseFloat($("calV1").value) - parseFloat($("calV0").value)) * 1000, n = dev.st.cnt;
+      if (!(vol > 0) || !(n > 20)) throw new Error("Zu wenige Hübe gezählt oder Marken vertauscht.");
+      calRuns.push(vol / n);
+      calStep = 3; showCalRes();
+    }
+    else if (a === "again") { calStep = 1; $("calV1").value = 18; if (dev.link instanceof SimLink) dev.link.ml = 0; }
+    else if (a === "take") {
+      const role = $("calRole").value, pt = $("calPoint").value;
+      cal[role][pt] = calRuns.slice(); calSave(); calRuns = []; calStep = 0;
+      await setKey(role === "ref" ? "v_ref" : "v_pump", Math.round(volOf(role, "hi") * 100));
+      $("calRes").textContent = "Übernommen.";
+    }
+  } catch (e) { $("calMsg").innerHTML = `<div class="msg bad">${e.message}</div>`; }
+  renderCal(); poll();
+}
+function showCalRes(){
+  const m = mean(calRuns), spread = calRuns.length > 1 ? (Math.max(...calRuns) - Math.min(...calRuns)) / m * 100 : null;
+  $("calRes").innerHTML = calRuns.map((v, i) => `Lauf ${i + 1}: <b>${fmt(v, 2)} µl</b> je Hub`).join("<br>") +
+    (spread == null ? '<div class="msg warn">Bitte einen zweiten Lauf zur Kontrolle.</div>'
+      : spread <= 1.5 ? `<div class="msg ok">Mittelwert ${fmt(m, 2)} µl, Abweichung ${fmt(spread, 1)} %.</div>`
+      : `<div class="msg bad">Die Läufe weichen ${fmt(spread, 1)} % voneinander ab (Ziel: unter 1,5 %). Luft in der Leitung? Noch einen Lauf machen.</div>`);
+}
+async function applyK(){
+  const k = pt => volOf("ref", pt) / volOf("pump", pt);
+  const khi = k("hi"), klo = k("lo");
+  try {
+    if (khi < 0.2 || khi > 5 || klo < 0.2 || klo > 5) throw new Error("Faktor außerhalb 0,2 … 5 – Messwerte prüfen.");
+    await setKey("k_lo", klo * 1000); await setKey("k_hi", khi * 1000);
+    await setKey("flags", dev.cfg.flags & ~1);
+    const r = await cmd("save");
+    if (r.startsWith("ERR")) throw new Error("Speichern fehlgeschlagen");
+    dev.dirty = false;
+    $("calMsg").innerHTML = `<div class="msg ok">Faktor ${fmt(klo, 3)} (kleine Stufe) / ${fmt(khi, 3)} (große Stufe) gespeichert, Umrechnung ist eingeschaltet.</div>`;
+  } catch (e) { $("calMsg").innerHTML = `<div class="msg bad">${e.message}</div>`; }
+  renderCfg();
+}
+
+/* ====================================================================== Seite Geräusch */
+const SL = [
+  ["i_pull", "Arbeitsstrom", "mA", 100, 2200, 10, "weniger Strom = leiserer Anschlag; zu wenig und der Hub wird unvollständig"],
+  ["rise",   "Anstieg",      "ms", 0, 60, 1, "Strom fährt als Rampe hoch statt schlagartig"],
+  ["pull",   "Impulsdauer",  "ms", 5, 120, 1, "muss reichen, bis der Anker am Anschlag ist"],
+  ["hold",   "Haltezeit",    "ms", 0, 120, 1, "optional: nach dem Anzug mit weniger Strom halten"],
+  ["i_hold", "Haltestrom",   "mA", 0, 2200, 10, "wirkt nur mit Haltezeit"],
+  ["fall",   "Abfall",       "ms", 0, 60, 1, "Strom fährt als Rampe herunter: weicher Rücklauf"],
+  ["u_fix",  "Pumpenspannung", "mV", 0, 28000, 200, "0 = Automatik (so wenig Spannung wie nötig)"],
+  ["out_min","Mindestabstand der Hübe", "ms", 50, 1000, 5, "begrenzt den höchsten Pumpentakt"],
+];
+let slBuilt = false;
+function renderSliders(){
+  const c = dev.cfg;
+  if (!slBuilt) {
+    $("sliders").innerHTML = SL.map(s => `<div class="sl"><div class="top"><span>${s[1]}</span><b id="sv_${s[0]}">–</b></div>
+      <input type="range" id="sl_${s[0]}" min="${s[3]}" max="${s[4]}" step="${s[5]}" disabled><small>${s[6]}</small></div>`).join("");
+    for (const s of SL) {
+      const el = $("sl_" + s[0]);
+      el.oninput = () => showSl(s, Number(el.value));
+      el.onchange = async () => {
+        try { await setKey(s[0], Number(el.value)); $("profMsg").innerHTML = ""; }
+        catch (e) { $("profMsg").innerHTML = `<div class="msg bad">${e.message}</div>`; el.value = dev.cfg[s[0]]; showSl(s, dev.cfg[s[0]]); }
+      };
+    }
+    slBuilt = true;
+  }
+  for (const s of SL) {
+    const el = $("sl_" + s[0]);
+    el.disabled = !dev.link;
+    if (document.activeElement !== el && c[s[0]] != null) { el.value = c[s[0]]; showSl(s, c[s[0]]); }
+  }
+}
+function showSl(s, v){
+  $("sv_" + s[0]).textContent = s[0] === "u_fix" ? (v ? fmt(v / 1000, 1) + " V" : "Automatik") : s[2] === "mA" ? fmt(v / 1000, 2) + " A" : v + " " + s[2];
+}
+
+/* ====================================================================== Seite Diagnose */
+function drawCurve(v){
+  const cv = $("cv"), g = cv.getContext("2d"), W = cv.width, H = cv.height, pad = 34;
+  g.clearRect(0, 0, W, H);
+  if (!v || !v.length || v.some(isNaN)) { g.fillStyle = "#5d6a66"; g.font = "14px system-ui"; g.fillText("Noch keine Kurve. Nach einem Hub „Kurve holen“.", 20, H / 2); return; }
+  const max = Math.max(200, ...v) * 1.1, n = v.length;
+  g.strokeStyle = "#d9d4c8"; g.fillStyle = "#5d6a66"; g.font = "12px system-ui"; g.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const y = H - pad - (H - pad - 10) * k / 4;
+    g.beginPath(); g.moveTo(pad, y); g.lineTo(W - 6, y); g.stroke();
+    g.fillText(fmt(max * k / 4 / 1000, 1) + " A", 2, y + 4);
+  }
+  for (let t = 0; t < n; t += 10) g.fillText(t + " ms", pad + (W - pad - 6) * t / Math.max(1, n - 1) - 8, H - 8);
+  g.strokeStyle = "#c8641e"; g.lineWidth = 2; g.beginPath();
+  v.forEach((y, i) => { const X = pad + (W - pad - 6) * i / Math.max(1, n - 1), Y = H - pad - (H - pad - 10) * y / max; i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+  g.stroke();
+}
+
+/* ====================================================================== Einstellungen sichern / übertragen */
+function bakMake(){
+  const c = {};
+  for (const k of CFG_KEYS) if (dev.cfg[k] != null) c[k] = dev.cfg[k];
+  let calData = null, pump = null;
+  try { calData = JSON.parse(localStorage.getItem("pm_cal") || "null"); pump = localStorage.getItem("pm_pump"); } catch (e) {}
+  return {typ: "Pumpenmodul v2 Einstellungen", fw: dev.cfg.fw || "", datum: new Date().toISOString(), pumpe: pump, cal: calData, cfg: c};
+}
+function bakRead(){ try { return JSON.parse(localStorage.getItem("pm_backup") || "null"); } catch (e) { return null; } }
+function bakCheck(b){
+  if (!b || b.typ !== "Pumpenmodul v2 Einstellungen" || !b.cfg) throw new Error("Das ist keine Sicherung des Pumpenmoduls.");
+  for (const k of CFG_KEYS) if (typeof b.cfg[k] !== "number" || !isFinite(b.cfg[k])) throw new Error("Sicherung unvollständig: " + k + " fehlt.");
+  if (!(b.cfg.flags & FL_LEARNED)) throw new Error("In der Sicherung ist keine eingelernte Pumpe.");
+}
+/* Bei jeder Statusmeldung eines eingelernten Moduls die Browser-Kopie nachführen */
+function bakAuto(){
+  if (!(dev.cfg.flags & FL_LEARNED) || dev.busy) { renderBak(); return; }
+  const old = bakRead(), now = bakMake();
+  const same = old && CFG_KEYS.every(k => old.cfg[k] === now.cfg[k]);
+  if (!same) { try { localStorage.setItem("pm_backup", JSON.stringify(now)); } catch (e) {} }
+  renderBak();
+}
+function renderBak(){
+  const b = bakRead();
+  if (!b) { $("bakInfo").textContent = "noch keine (entsteht beim Verbinden mit einem eingelernten Modul)"; }
+  else {
+    const p = PUMPS.find(x => x.id === b.pumpe);
+    $("bakInfo").textContent = new Date(b.datum).toLocaleString("de-DE") + (p ? " · " + p.name : "") + (b.fw ? " · Firmware " + b.fw : "");
+  }
+  $("btnCfgRestore").disabled = !dev.link || !b;
+  $("btnCfgSave").disabled = !dev.link || !(dev.cfg.flags & FL_LEARNED);
+}
+function showCfg(msg, cls){ $("cfgMsg").innerHTML = msg ? `<div class="msg ${cls || "ok"}">${msg}</div>` : ""; }
+function cfgDownload(){
+  const b = bakMake(), d = new Date();
+  const name = "pumpenmodul-einstellungen-" + d.toISOString().slice(0, 10) + ".json";
+  const url = URL.createObjectURL(new Blob([JSON.stringify(b, null, 1)], {type: "application/json"}));
+  const a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  showCfg("Gespeichert als <b>" + name + "</b>. Am besten zusätzlich an einen zweiten Ort legen (Cloud, Mail an dich selbst).");
+}
+/* Werte einer Sicherung ins Modul schreiben. Mehrere Durchgänge, weil das Modul nur gültige
+   Zwischenstände annimmt (Hub kürzer als Mindestabstand, kleinste Stufe langsamer als größte). */
+async function cfgApply(b){
+  bakCheck(b);
+  if (!dev.link) throw new Error("nicht verbunden");
+  if (dev.st.run) throw new Error("Erst den Probelauf stoppen.");
+  await cmd("?", /^ST\b/, 3000);
+  const want = {};
+  for (const k of CFG_KEYS) want[k] = Math.round(b.cfg[k]);
+  want.flags = (want.flags & ~FL_BLECFG) | ((dev.cfg.flags || 0) & FL_BLECFG);   /* Funk-Einrichtung gehört zum Modul */
+  let todo = CFG_KEYS.filter(k => dev.cfg[k] !== want[k]);
+  for (let pass = 0; pass < 5 && todo.length; pass++) {
+    const left = [];
+    for (const k of todo) {
+      const r = await cmd(`set ${k} ${want[k]}`);
+      if (r === "ERR profil") left.push(k);
+      else if (r.startsWith("ERR")) throw new Error(`${k} = ${want[k]}: ${r}`);
+      else dev.cfg[k] = want[k];
+    }
+    if (left.length === todo.length) { todo = left; break; }
+    todo = left;
+  }
+  if (todo.length) throw new Error("Nicht übernommen: " + todo.join(", "));
+  if ((await cmd("save")) !== "OK save") throw new Error("Speichern im Modul fehlgeschlagen.");
+  await cmd("?", /^ST\b/, 3000);
+  const diff = CFG_KEYS.filter(k => dev.cfg[k] !== want[k]);
+  if (diff.length) throw new Error("Nach dem Speichern weicht ab: " + diff.join(", "));
+  try {
+    if (b.cal) { localStorage.setItem("pm_cal", JSON.stringify(b.cal)); Object.assign(cal, b.cal); }
+    if (b.pumpe) localStorage.setItem("pm_pump", b.pumpe);
+  } catch (e) {}
+  dev.dirty = false;
+  renderCal();
+}
+async function cfgRestoreFrom(b, src){
+  try { bakCheck(b); } catch (e) { showCfg(e.message, "bad"); return; }
+  const p = PUMPS.find(x => x.id === b.pumpe);
+  if (!confirm(`Einstellungen vom ${new Date(b.datum).toLocaleString("de-DE")}${p ? " (" + p.name + ")" : ""} aus ${src} auf dieses Modul schreiben?\n\nNur mit derselben Pumpe. Die Heizung muss aus sein.`)) return;
+  dev.busy = true; showCfg("Übertrage …", "warn");
+  try { await cfgApply(b); showCfg("Übertragen und im Modul gespeichert. Zur Kontrolle einmal „Pumpe → Messen“ und eine kurze Spritzenmessung machen, wenn Zeit ist."); }
+  catch (e) { showCfg("Nicht übertragen: " + e.message, "bad"); }
+  finally { dev.busy = false; renderBak(); poll(); }
+}
+
+/* ====================================================================== Firmware-Update */
+let fwNew = null;                                 /* {version, image} */
+function showFw(msg, cls){ $("fwMsg").innerHTML = msg ? `<div class="msg ${cls || "ok"}">${msg}</div>` : ""; }
+async function fwLookup(){
+  try {
+    const j = await (await fetch("firmware.json", {cache: "no-store"})).json();
+    const img = new Uint8Array(await (await fetch("firmware.bin", {cache: "no-store"})).arrayBuffer());
+    if (img.length !== j.size || crc16(img) !== j.crc) throw new Error("Datei beschädigt");
+    fwNew = {version: j.version, image: img};
+  } catch (e) { fwNew = null; }
+  renderFw();
+}
+function renderFw(){
+  $("fwHave").textContent = dev.inBoot ? "Bootloader (keine Anwendung aktiv)" : (dev.cfg.fw || "–");
+  $("fwAvail").textContent = fwNew ? fwNew.version + " (" + fwNew.image.length + " Byte)" : "keine Datei neben der Seite gefunden – unten eine wählen";
+  $("btnFw").disabled = !dev.link || !fwNew;
+  if (fwNew && dev.cfg.fw && !dev.inBoot) $("btnFw").textContent = fwNew.version === dev.cfg.fw ? "Firmware erneut aufspielen" : "Firmware aktualisieren";
+}
+async function doUpdate(){
+  if (!fwNew || !dev.link) return;
+  if (!confirm(`Firmware ${fwNew.version} aufspielen? Die Heizung muss aus sein. Die Einstellungen bleiben erhalten.`)) return;
+  dev.busy = true; $("btnFw").disabled = true;
+  const bar = $("fwBar"); bar.style.display = ""; bar.value = 0;
+  try {
+    if (!dev.inBoot) {
+      const r = await cmd("boot", /^(OK boot|ERR boot)/, 4000);
+      if (r.startsWith("ERR")) throw new Error("Die Heizung taktet gerade – Update nur bei ausgeschalteter Heizung.");
+    }
+    showFw("Übertrage … das Modul blinkt abwechselnd grün und rot.", "warn");
+    if (dev.link instanceof BleLink) dev.link.safe = true;
+    dev.boot = new BootClient(b => dev.link.sendBytes(b));
+    await sleep(400);
+    await dev.boot.update(fwNew.image, f => { bar.value = f; });
+    dev.boot = null; dev.inBoot = false;
+    if (dev.link instanceof BleLink) dev.link.safe = false;
+    await sleep(800);
+    await cmd("?", /^ST\b/, 4000);
+    showFw(dev.cfg.fw === fwNew.version ? `Fertig: Im Modul läuft jetzt ${dev.cfg.fw}.` : `Übertragen, aber das Modul meldet ${dev.cfg.fw}.`, dev.cfg.fw === fwNew.version ? "ok" : "warn");
+  } catch (e) {
+    dev.boot = null;
+    if (dev.link instanceof BleLink) dev.link.safe = false;
+    showFw("Update abgebrochen: " + e.message + " Das Modul bleibt im Bootloader – einfach noch einmal starten.", "bad");
+    dev.inBoot = true;
+  }
+  dev.busy = false; bar.style.display = "none"; renderFw();
+}
+
+/* ====================================================================== Bedienung verdrahten */
+for (const b of $("nav").children) b.onclick = () => {
+  for (const x of $("nav").children) x.classList.toggle("act", x === b);
+  for (const s of document.querySelectorAll("section")) s.classList.toggle("act", s.id === b.dataset.t);
+};
+$("btnBle").onclick = () => connect(new BleLink());
+$("btnSer").onclick = () => {
+  const android = /Android/i.test(navigator.userAgent);
+  if (navigator.usb && (android || !navigator.serial)) connect(new UsbLink());
+  else if (navigator.serial) connect(new SerialLink());
+  else $("connMsg").innerHTML = '<div class="msg bad">Dieser Browser kann kein USB. Chrome auf Android, Windows, macOS oder Linux verwenden.</div>';
+};
+$("btnSim").onclick = () => connect(new SimLink());
+$("btnOff").onclick = () => disconnected("");
+$("btnSave").onclick = async () => {
+  try { const r = await cmd("save"); if (r.startsWith("ERR")) throw new Error("Speichern fehlgeschlagen"); dev.dirty = false; renderCfg(); }
+  catch (e) { $("connMsg").innerHTML = `<div class="msg bad">${e.message}</div>`; }
+};
+$("btnClear").onclick = async () => { try { await cmd("clear"); } catch(e){} poll(); };
+$("selMode").onchange = e => setKey("flags", (dev.cfg.flags & ~1) | (e.target.value === "1" ? 1 : 0)).catch(err => alert(err.message));
+$("selLoad").onchange = e => setKey("flags", (dev.cfg.flags & ~2) | (e.target.value === "1" ? 2 : 0)).catch(err => alert(err.message));
+$("inPlo").onchange = e => setKey("p_lo", Number(e.target.value)).catch(err => { alert(err.message); renderCfg(); });
+$("inPhi").onchange = e => setKey("p_hi", Number(e.target.value)).catch(err => { alert(err.message); renderCfg(); });
+$("btnMess").onclick = doMess;
+$("btnLern").onclick = doLern;
+$("calSteps").onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a) calAction(a); };
+$("calRole").onchange = $("calPoint").onchange = () => { delete $("calHz").dataset.user; calRuns = []; calStep = 0; renderCal(); };
+$("calHz").oninput = () => { $("calHz").dataset.user = "1"; };
+$("btnRefMan").onclick = async () => {
+  const v = parseFloat($("vRefMan").value);
+  if (!(v > 1 && v < 500)) return;
+  cal.ref = {lo: [], hi: [v]}; calSave();
+  try { await setKey("v_ref", v * 100); } catch(e){}
+  renderCal();
+};
+$("btnApplyK").onclick = applyK;
+$("btnCalReset").onclick = () => { if (confirm("Alle gemessenen Hubvolumen löschen?")) { cal.ref = {lo:[],hi:[]}; cal.pump = {lo:[],hi:[]}; calSave(); calRuns = []; calStep = 0; renderCal(); } };
+$("btnTest").onclick = async () => {
+  if (!confirm("Der Probelauf fördert Diesel. Leitung am Heizgerät abgezogen?")) return;
+  const r = await cmd(`run 0 ${Math.round(parseFloat($("testHz").value) * 1000)}`).catch(e => "ERR " + e.message);
+  if (r.startsWith("ERR")) $("profMsg").innerHTML = `<div class="msg bad">Probelauf nicht möglich (Heizung läuft oder Pumpe nicht eingelernt).</div>`;
+};
+$("btnTestStop").onclick = () => cmd("stop").catch(() => {});
+$("btnCurve").onclick = () => cmd("curve", /^C\b/).catch(() => {});
+$("chkLog").onchange = e => cmd("log " + (e.target.checked ? 1 : 0)).catch(() => {});
+$("btnTerm").onclick = () => { const t = $("term").value.trim(); if (t && dev.link) { logLine(t, ">"); dev.link.send(t); $("term").value = ""; } };
+$("term").onkeydown = e => { if (e.key === "Enter") $("btnTerm").onclick(); };
+$("btnDefault").onclick = async () => { if (confirm("Wirklich alle Einstellungen zurücksetzen?")) { await cmd("default").catch(() => {}); await cmd("save").catch(() => {}); dev.dirty = false; poll(); } };
+
+for (const b of document.querySelectorAll("section button.b, section select, section input")) if (!["btnBle","btnSer","btnSim","calRole","calPoint","calV0","calV1","calHz","vRefMan","btnRefMan","btnCalReset","term","testHz","fwFile"].includes(b.id)) b.disabled = true;
+$("btnFw").onclick = doUpdate;
+$("btnCfgSave").onclick = cfgDownload;
+$("btnCfgRestore").onclick = () => cfgRestoreFrom(bakRead(), "der Browser-Sicherung");
+$("cfgFile").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  let b = null;
+  try { b = JSON.parse(await f.text()); } catch (err) { showCfg("Die Datei ist kein gültiges JSON.", "bad"); return; }
+  cfgRestoreFrom(b, "der Datei " + f.name);
+};
+$("fwFile").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  fwNew = {version: f.name.replace(/\.bin$/i, ""), image: new Uint8Array(await f.arrayBuffer())};
+  renderFw();
+};
+renderPumpList(null); renderCal(); drawCurve(null); fwLookup(); renderBak();
+</script>
+</body>
+</html>
