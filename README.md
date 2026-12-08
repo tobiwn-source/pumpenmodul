@@ -17,6 +17,5 @@ Kalibrierung und Hubprofil als Datei speichern und auf ein Ersatzmodul übertrag
 Ab Firmware v2-2026-12-01 hält das Modul seine Einstellungen außerdem doppelt
 (USERROW und EEPROM) und läuft mit der Sicherungskopie weiter, wenn eine Kopie beschädigt ist.
 
-Als Webseite erreichbar ist das Repo erst, wenn es öffentlich ist und unter
-Settings → Pages der Branch `main` gewählt wurde. Adresse dann:
+Die Seite liegt auf GitHub Pages (Branch `main`, Ordner `/`):
 https://tobiwn-source.github.io/pumpenmodul/
